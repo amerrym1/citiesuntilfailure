@@ -67,6 +67,7 @@ function setupEventListeners() {
     const copyResultsBtn = document.getElementById('copyResultsBtn');
     const howToPlayBtn = document.getElementById('howToPlayBtn');
     const stateRefBtn = document.getElementById('stateRefBtn');
+    const giveUpBtn = document.getElementById('giveUpBtn');
     const difficultyBtns = document.querySelectorAll('.difficulty-btn');
 
     // Difficulty selection
@@ -90,6 +91,9 @@ function setupEventListeners() {
         if (!gameState.isRunning) startGame();
         handleCitySubmit();
     });
+
+    // Give up button
+    giveUpBtn.addEventListener('click', endGame);
 
     // Submit on Enter key
     cityInput.addEventListener('keypress', (e) => {
@@ -145,6 +149,7 @@ function startGame() {
     gameState.timeRemaining = gameState.initialTime;
     gameState.startTime = Date.now();
     document.getElementById('submitBtn').disabled = false;
+    document.getElementById('giveUpBtn').classList.remove('hidden');
     document.getElementById('cityInput').focus();
     
     // Disable difficulty selection during game
@@ -488,16 +493,4 @@ function resetGame() {
     document.getElementById('cityInput').value = '';
     document.getElementById('cityInput').disabled = false;
     document.getElementById('submitBtn').disabled = false;
-    
-    // Re-enable difficulty buttons and reset to Medium
-    const difficultyBtns = document.querySelectorAll('.difficulty-btn');
-    difficultyBtns.forEach(btn => {
-        btn.disabled = false;
-        btn.classList.remove('active');
-        if (btn.dataset.difficulty === 'medium') {
-            btn.classList.add('active');
-        }
-    });
-    
-    document.getElementById('cityInput').focus();
-}
+    document.getElementById('giveUpBtn').classList.add('hidden');

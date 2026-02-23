@@ -250,6 +250,28 @@ header .subtitle {
     cursor: not-allowed;
 }
 
+.give-up-btn {
+    padding: 12px 20px;
+    background: #ff6b6b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.give-up-btn:hover:not(.hidden) {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+    background: #ff5252;
+}
+
+.give-up-btn.hidden {
+    display: none;
+}
+
 .hint {
     font-size: 0.85em;
     color: #666;
@@ -258,6 +280,7 @@ header .subtitle {
 .cities-list {
     margin-top: 30px;
 }
+
 
 .cities-list h3 {
     margin-bottom: 12px;
