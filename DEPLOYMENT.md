@@ -82,11 +82,14 @@ env_file:
 ```
 
 ### Data Persistence
-The gazetteer data is stored in `./data` and persists via:
+The gazetteer data and analytics database are stored in `./data` and persist via:
 ```yaml
 volumes:
   - ./data:/app/data
+  - db-volume:/app/data/db
 ```
+
+The `db-volume` named Docker volume ensures that the SQLite analytics database (`data/analytics.db`) persists across container restarts.
 
 ### Reverse Proxy (Nginx)
 ```nginx
@@ -229,4 +232,59 @@ tar -czf cities-data-backup.tar.gz ./data
 ```bash
 tar -xzf cities-data-backup.tar.gz
 docker-compose down && docker-compose up -d
+```
+---
+
+## Analytics Dashboard
+
+A public analytics dashboard is available at `/analytics.html`. No authentication is required — anyone can view:
+- **Summary Stats:** Total games, places named, average per game, breakdown by difficulty
+- **Top Places:** Most frequently named cities/places (with population data)
+- **Top States:** States with the most named places
+- **Recent Games:** List of recent plays with difficulty, guesses, and duration
+
+### Data Storage
+All play data is stored in a SQLite database at `data/analytics.db`:
+```sql
+-- plays table: Records each game
+CREATE TABLE plays (
+  id INTEGER PRIMARY KEY,
+  ts TEXT NOT NULL,
+  ip TEXT,
+  user_agent TEXT,
+  difficulty TEXT,
+  duration_seconds INTEGER,
+  total_guesses INTEGER,
+  total_population INTEGER,
+  created_at DATETIME
+);
+
+-- guesses table: Individual places named in each game
+CREATE TABLE guesses (
+  id INTEGER PRIMARY KEY,
+  play_id INTEGER,
+  name TEXT,
+  state TEXT,
+  population INTEGER
+);
+```
+
+### API Endpoints
+- `GET /api/analytics/summary` — Overall stats
+- `GET /api/analytics/top-places?limit=100` — Most named places
+- `GET /api/analytics/top-states?limit=50` — Most named states
+- `GET /api/analytics/recent?limit=100` — Recent games
+- `GET /api/analytics/play/:id` — Details for a specific play
+
+### Docker Volume for Analytics
+The analytics database persists in a Docker named volume (`db-volume`) to ensure data survives container restarts:
+```yaml
+volumes:
+  db-volume:
+    driver: local
+```
+
+To access the database from your host:
+```bash
+docker run -it --rm -v cities-until-failure_db-volume:/data alpine cat /data/analytics.db > analytics.db
 ```

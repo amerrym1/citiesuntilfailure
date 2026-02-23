@@ -1,14 +1,43 @@
 # Cities Until Failure
 
-A web-based game where you name as many US cities as you can before time runs out!
+A web-based game where you name as many US cities as you can before time runs out! Includes a public analytics dashboard to track gameplay statistics.
+
+## Features
+
+- **Game Play:** Name US places under time pressure (60 seconds, bonus seconds per place)
+- **Difficulty Levels:** Easy (12s bonus), Medium (8s bonus, default), Hard (4s bonus)
+- **Data Source:** 29,000+ US cities from the official US Gazetteer database
+- **Results Export:** Copy full results or top-10 states to clipboard
+- **Population Tracking:** See total population of named places vs. dataset percentage
+- **Public Analytics Dashboard:** View aggregate stats, top places, top states, recent plays
+- **SQLite Persistence:** All gameplay data stored in persistent database
+- **Docker Ready:** Deploy locally or to remote hosts with Docker Compose
 
 ## Game Mechanics
 
 - **Time Limit**: Start with 60 seconds
-- **Bonus**: Each valid city adds 5 seconds to the timer
-- **Requirements**: Enter cities in the format "City Name, STATE" (e.g., "Austin, TX")
-- **No Duplicates**: Can't name the same city twice
-- **Scoring**: See your total cities and breakdown by state
+- **Bonus**: Each valid city adds bonus seconds (depends on difficulty)
+- **Format**: Enter cities as "City Name, STATE" (e.g., "Austin, TX")
+- **No Duplicates**: Can't name the same city twice in one game
+- **Scoring**: Final tally shows number of places, total population, and state breakdown
+
+## Analytics
+
+### Public Dashboard
+Visit `/analytics.html` to see:
+- Overall statistics (total games, places named, average per game)
+- Most frequently named places with population counts
+- States with the most named places
+- Recent gameplay history with difficulty and duration
+
+### API Endpoints
+- `GET /api/analytics/summary` — Overall statistics
+- `GET /api/analytics/top-places?limit=N` — Top N places
+- `GET /api/analytics/top-states?limit=N` — Top N states
+- `GET /api/analytics/recent?limit=N` — Recent games
+- `GET /api/analytics/play/:id` — Details for one game
+
+See [ANALYTICS.md](ANALYTICS.md) for full documentation.
 
 ## Getting Started
 
@@ -60,15 +89,24 @@ The app will be available at `http://localhost:3000`
 
 ```
 ├── public/                    # Frontend files
-│   ├── index.html            # Main HTML
+│   ├── index.html            # Main HTML with difficulty selector & controls
+│   ├── analytics.html        # Public analytics dashboard
 │   ├── styles.css            # Styling
-│   └── game.js               # Game logic
+│   └── game.js               # Game logic & client-side logging
 ├── data/
-│   └── Gaz_places_national.txt  # US Gazetteer places database (24,000+ places)
-├── server.js                 # Express server
+│   ├── Gaz_places_national.txt  # US Gazetteer places database (29,000+ places)
+│   ├── logs/                    # (Legacy) NDJSON logs directory
+│   └── db/                      # SQLite database directory
+│       └── analytics.db         # Analytics database (auto-created)
+├── server.js                 # Express server & API endpoints
+├── db.js                     # SQLite database module
 ├── package.json              # Dependencies
 ├── Dockerfile                # Docker configuration
-└── docker-compose.yml        # Docker Compose configuration
+├── docker-compose.yml        # Docker Compose (local development)
+├── docker-compose.client.yml # Docker Compose (remote deployment)
+├── DEPLOYMENT.md             # Deployment instructions
+├── ANALYTICS.md              # Analytics API documentation
+└── README.md                 # This file
 ```
 
 ## Features

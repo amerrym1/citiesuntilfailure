@@ -18,6 +18,7 @@ services:
       - PORT=3000
     volumes:
       - ./data:/app/data
+      - db-volume:/app/data/db
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/"]
@@ -25,3 +26,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 10s
+
+volumes:
+  db-volume:
+    driver: local

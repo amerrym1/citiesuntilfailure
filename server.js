@@ -6,6 +6,9 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Load database module
+const { insertPlay, getTopPlaces, getTopStates, getRecentPlays, getPlayDetail, getStatisticsSummary } = require('./db');
+
 // Middleware
 app.use(cors());
 app.use(express.json());
@@ -93,6 +96,77 @@ app.post('/api/validate-city', (req, res) => {
   }
 });
 
+// Log a completed play/game. The client should POST the summary when the game ends.
+// Body expected: { difficulty, durationSeconds, totalGuesses, totalPopulation, guesses: [{name,state,population}] }
+app.post('/api/log-play', (req, res) => {
+  try {
+    const payload = req.body || {};
+    const userAgent = req.get('User-Agent') || '';
+    const ip = req.ip || req.headers['x-forwarded-for'] || '';
+
+    insertPlay(payload, ip, userAgent);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Error in /api/log-play:', err);
+    res.status(500).json({ ok: false, error: 'exception' });
+  }
+});
+
+// Analytics endpoints using SQLite
+app.get('/api/analytics/top-places', (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit, 10) || 100;
+    const topPlaces = getTopPlaces(limit);
+    res.json({ topPlaces });
+  } catch (err) {
+    console.error('Error in /api/analytics/top-places:', err);
+    res.status(500).json({ error: 'query_failed' });
+  }
+});
+
+app.get('/api/analytics/top-states', (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit, 10) || 50;
+    const topStates = getTopStates(limit);
+    res.json({ topStates });
+  } catch (err) {
+    console.error('Error in /api/analytics/top-states:', err);
+    res.status(500).json({ error: 'query_failed' });
+  }
+});
+
+app.get('/api/analytics/recent', (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit, 10) || 100;
+    const plays = getRecentPlays(limit);
+    res.json({ plays });
+  } catch (err) {
+    console.error('Error in /api/analytics/recent:', err);
+    res.status(500).json({ error: 'query_failed' });
+  }
+});
+
+app.get('/api/analytics/play/:id', (req, res) => {
+  try {
+    const play = getPlayDetail(req.params.id);
+    if (!play) return res.status(404).json({ error: 'not_found' });
+    res.json(play);
+  } catch (err) {
+    console.error('Error in /api/analytics/play/:id:', err);
+    res.status(500).json({ error: 'query_failed' });
+  }
+});
+
+app.get('/api/analytics/summary', (req, res) => {
+  try {
+    const summary = getStatisticsSummary();
+    res.json(summary);
+  } catch (err) {
+    console.error('Error in /api/analytics/summary:', err);
+    res.status(500).json({ error: 'query_failed' });
+  }
+});
+
 // Serve static OG image
 app.get('/og-image.png', (req, res) => {
   // For now, just return a placeholder. In production, you can generate this dynamically
@@ -103,4 +177,8 @@ app.get('/og-image.png', (req, res) => {
 // Root route to update og:url dynamically based on request host
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+// Start the server
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
 });

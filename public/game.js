@@ -143,6 +143,7 @@ document.addEventListener('click', (e) => {
 function startGame() {
     gameState.isRunning = true;
     gameState.timeRemaining = gameState.initialTime;
+    gameState.startTime = Date.now();
     document.getElementById('submitBtn').disabled = false;
     document.getElementById('cityInput').focus();
     
@@ -312,6 +313,30 @@ function displayResults() {
             `;
             breakdownContainer.appendChild(div);
         });
+
+        // Fire-and-forget: send summary to server for analytics/logging
+        (async () => {
+            try {
+                const totalNamedPop = gameState.citiesNamed.reduce((s, c) => s + (c.population || 0), 0);
+                const durationSeconds = gameState.startTime ? Math.round((Date.now() - gameState.startTime) / 1000) : null;
+                const payload = {
+                    difficulty: gameState.difficulty,
+                    durationSeconds,
+                    totalGuesses: gameState.citiesNamed.length,
+                    totalPopulation: totalNamedPop,
+                    guesses: gameState.citiesNamed.map(c => ({ name: c.name, state: c.state, population: c.population }))
+                };
+
+                await fetch('/api/log-play', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                // Don't surface logging errors to the user
+                console.debug('Logging failed:', err);
+            }
+        })();
 }
 
 // Count cities by state
