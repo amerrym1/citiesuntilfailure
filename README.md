@@ -78,8 +78,7 @@ The app will be available at `http://localhost:3000`
 - ✅ Live list display with population data
 - ✅ State code reference guide
 - ✅ Results screen with state breakdown
-- ✅ Copy results button for social sharing
-- ✅ Responsive design
+- ✅ Copy results button for social sharing- ✅ **Discord/Twitter embeds** with Open Graph meta tags- ✅ Responsive design
 - ✅ Easy to Docker and deploy
 
 ## Future Enhancements
@@ -90,3 +89,11 @@ The app will be available at `http://localhost:3000`
 - [ ] Sound effects and animations
 - [ ] Mobile app version
 - [ ] Database integration for persistent scores
+
+## Social Media Embeds
+
+When people share your link on Discord, Twitter, or Facebook, they'll see a rich preview with the game title, description, and custom image. The embed is automatically generated using Open Graph meta tags.
+
+**To customize for your deployment:**
+1. Update the `og:image` URL in `public/index.html` to match your domain
+2. (Optional) Regenerate `og-image-static.png` by editing `generate-og-image.js` and running `node generate-og-image.js`

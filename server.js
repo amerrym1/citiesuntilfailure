@@ -93,6 +93,14 @@ app.post('/api/validate-city', (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+// Serve static OG image
+app.get('/og-image.png', (req, res) => {
+  // For now, just return a placeholder. In production, you can generate this dynamically
+  // or serve a pre-made image from the public folder
+  res.redirect('/og-image-static.png');
+});
+
+// Root route to update og:url dynamically based on request host
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
