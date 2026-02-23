@@ -38,6 +38,8 @@ async function loadCitiesData() {
     try {
         const response = await fetch('/api/cities');
         gameState.allCities = await response.json();
+        // compute total population across dataset for percentage calculations
+        gameState.totalPopulationAll = gameState.allCities.reduce((s, c) => s + (c.population || 0), 0);
     } catch (error) {
         console.error('Error loading cities:', error);
     }
@@ -99,6 +101,8 @@ function setupEventListeners() {
 
     playAgainBtn.addEventListener('click', resetGame);
     copyResultsBtn.addEventListener('click', copyResults);
+    const copyTopBtn = document.getElementById('copyTop10Btn');
+    if (copyTopBtn) copyTopBtn.addEventListener('click', () => copyTopStates(10));
 }
 
 // Toggle How to Play dropdown
@@ -281,7 +285,13 @@ function displayResults() {
 
     // Display total cities
     document.getElementById('totalCities').textContent = gameState.citiesNamed.length;
-    
+
+    // Display total named population and percentage of dataset
+    const totalNamedPop = gameState.citiesNamed.reduce((s, c) => s + (c.population || 0), 0);
+    document.getElementById('totalPopulation').textContent = totalNamedPop.toLocaleString();
+    const percent = gameState.totalPopulationAll ? (100 * totalNamedPop / gameState.totalPopulationAll) : 0;
+    document.getElementById('populationPercent').textContent = `${percent.toFixed(2)}%`;
+
     // Display difficulty
     const difficultyText = gameState.difficulty.charAt(0).toUpperCase() + gameState.difficulty.slice(1);
     document.getElementById('resultsDifficulty').textContent = difficultyText;
@@ -371,6 +381,65 @@ function copyResults() {
             copyBtn.textContent = originalText;
         }, 2000);
     });
+}
+
+// Copy top N states (default 10)
+function copyTopStates(n = 10) {
+    const stateBreakdown = countByState();
+    const baseUrl = window.location.href.split('?')[0];
+    const difficultyText = gameState.difficulty.charAt(0).toUpperCase() + gameState.difficulty.slice(1);
+
+    let results = `🏙️ Name Places Until Failure\n`;
+    results += `${baseUrl}\n\n`;
+    results += `Difficulty: ${difficultyText}\n`;
+    results += `I named ${gameState.citiesNamed.length} places (pop: ${gameState.citiesNamed.reduce((s,c)=>s+(c.population||0),0).toLocaleString()}).\n\n`;
+    results += `Top ${n} States:\n`;
+
+    Object.entries(stateBreakdown)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, n)
+        .forEach(([state, count]) => {
+            results += `${state} - ${count}\n`;
+        });
+
+    writeClipboard(results).then(success => {
+        const copyBtn = document.getElementById('copyTop10Btn');
+        const originalText = copyBtn.textContent;
+        if (success) {
+            copyBtn.textContent = '✓ Copied!';
+        } else {
+            copyBtn.textContent = 'Copy Failed';
+        }
+        setTimeout(() => {
+            copyBtn.textContent = originalText;
+        }, 2000);
+    });
+}
+
+// Generic writeClipboard function with fallback
+async function writeClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (err) {
+            // fallthrough to fallback
+        }
+    }
+
+    try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const successful = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        return successful;
+    } catch (err) {
+        return false;
+    }
 }
 
 // Reset game
