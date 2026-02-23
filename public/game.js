@@ -185,20 +185,26 @@ async function handleCitySubmit() {
         return;
     }
 
-    // Check if already named
-    if (gameState.citiesNamed.some(c => c.name === cityName && c.state === stateCode)) {
-        showError('You already named this place!');
-        return;
-    }
+    // Try to find a matching city in the database.
+    const inputNorm = cityName.toLowerCase();
 
-    // Validate city exists
-    const city = gameState.allCities.find(c => 
-        c.name.toLowerCase() === cityName.toLowerCase() && 
-        c.state === stateCode
-    );
+    // First collect candidates in the target state
+    const candidates = gameState.allCities.filter(c => c.state === stateCode);
+
+    // Try exact, then startsWith, then includes
+    let city = candidates.find(c => c.name.toLowerCase() === inputNorm);
+    if (!city) city = candidates.find(c => c.name.toLowerCase().startsWith(inputNorm));
+    if (!city) city = candidates.find(c => c.name.toLowerCase().includes(inputNorm));
+    if (!city) city = candidates.find(c => inputNorm.startsWith(c.name.toLowerCase()));
 
     if (!city) {
         showError('Place not found in database');
+        return;
+    }
+
+    // Check if already named (compare to stored name)
+    if (gameState.citiesNamed.some(c => c.name === city.name && c.state === city.state)) {
+        showError('You already named this place!');
         return;
     }
 
@@ -325,10 +331,42 @@ function copyResults() {
             results += `${state} - ${count}\n`;
         });
 
-    navigator.clipboard.writeText(results).then(() => {
+    // Try modern clipboard API, fallback to execCommand for older/Safari
+    async function writeClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (err) {
+                // fallthrough to fallback
+            }
+        }
+
+        // Fallback: textarea + execCommand
+        try {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            // Move element out of viewport
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            const successful = document.execCommand('copy');
+            document.body.removeChild(textarea);
+            return successful;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    writeClipboard(results).then(success => {
         const copyBtn = document.getElementById('copyResultsBtn');
         const originalText = copyBtn.textContent;
-        copyBtn.textContent = '✓ Copied!';
+        if (success) {
+            copyBtn.textContent = '✓ Copied!';
+        } else {
+            copyBtn.textContent = 'Copy Failed';
+        }
         setTimeout(() => {
             copyBtn.textContent = originalText;
         }, 2000);

@@ -35,12 +35,13 @@ function loadCitiesFromGazetteer() {
       const name = parts[3].trim();
       const lsad = parts[4].trim();
       const pop10 = parseInt(parts[6]) || 0;
-      
-      // Include cities, towns, and CDPs with population
-      if (['25', '43', '57'].includes(lsad) && pop10 > 0) {
-        const cleanName = name.replace(/\s+(city|town|CDP|borough|village)$/i, '').trim();
+
+      // Include any place with population > 0. Clean common suffixes so
+      // users can type simple names (e.g., "Anchorage", "Juneau").
+      if (pop10 > 0) {
+        const cleanName = name.replace(/\s+(city and borough|metropolitan government.*|municipality|city|town|CDP|borough|village)$/i, '').trim();
         const key = `${cleanName}|${state}`;
-        
+
         if (!seen.has(key)) {
           seen.add(key);
           cities.push({
