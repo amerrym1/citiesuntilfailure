@@ -28,9 +28,12 @@ let gameState = {
 
 // Initialize the game
 document.addEventListener('DOMContentLoaded', async () => {
+    console.log('DOMContentLoaded fired');
     initializeStateReference();
-    loadCitiesData();
+    await loadCitiesData();
+    console.log('setupEventListeners about to run');
     setupEventListeners();
+    console.log('setupEventListeners completed');
 });
 
 // Load all available cities from the server
@@ -83,28 +86,34 @@ function setupEventListeners() {
     });
 
     // Control buttons for dropdowns
-    howToPlayBtn.addEventListener('click', toggleHowToPlay);
-    stateRefBtn.addEventListener('click', toggleStateReference);
+    if (howToPlayBtn) howToPlayBtn.addEventListener('click', toggleHowToPlay);
+    if (stateRefBtn) stateRefBtn.addEventListener('click', toggleStateReference);
 
     // Submit on button click
-    submitBtn.addEventListener('click', () => {
-        if (!gameState.isRunning) startGame();
-        handleCitySubmit();
-    });
-
-    // Give up button
-    giveUpBtn.addEventListener('click', endGame);
-
-    // Submit on Enter key
-    cityInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
+    if (submitBtn) {
+        submitBtn.addEventListener('click', () => {
             if (!gameState.isRunning) startGame();
             handleCitySubmit();
-        }
-    });
+        });
+    }
 
-    playAgainBtn.addEventListener('click', resetGame);
-    copyResultsBtn.addEventListener('click', copyResults);
+    // Give up button (if it exists)
+    if (giveUpBtn) {
+        giveUpBtn.addEventListener('click', endGame);
+    }
+
+    // Submit on Enter key
+    if (cityInput) {
+        cityInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                if (!gameState.isRunning) startGame();
+                handleCitySubmit();
+            }
+        });
+    }
+
+    if (playAgainBtn) playAgainBtn.addEventListener('click', resetGame);
+    if (copyResultsBtn) copyResultsBtn.addEventListener('click', copyResults);
     const copyTopBtn = document.getElementById('copyTop10Btn');
     if (copyTopBtn) copyTopBtn.addEventListener('click', () => copyTopStates(10));
 }
@@ -136,10 +145,12 @@ document.addEventListener('click', (e) => {
     const howToPlayDropdown = document.getElementById('howToPlayDropdown');
     const stateRefDropdown = document.getElementById('stateRefDropdown');
 
-    if (!e.target.closest('.how-to-play') && !e.target.closest('.state-reference-dropdown') && 
-        !howToPlayBtn.contains(e.target) && !stateRefBtn.contains(e.target)) {
-        howToPlayDropdown.classList.add('hidden');
-        stateRefDropdown.classList.add('hidden');
+    if (howToPlayDropdown && stateRefDropdown && howToPlayBtn && stateRefBtn) {
+        if (!e.target.closest('.how-to-play') && !e.target.closest('.state-reference-dropdown') && 
+            !howToPlayBtn.contains(e.target) && !stateRefBtn.contains(e.target)) {
+            howToPlayDropdown.classList.add('hidden');
+            stateRefDropdown.classList.add('hidden');
+        }
     }
 });
 
@@ -494,3 +505,4 @@ function resetGame() {
     document.getElementById('cityInput').disabled = false;
     document.getElementById('submitBtn').disabled = false;
     document.getElementById('giveUpBtn').classList.add('hidden');
+}
