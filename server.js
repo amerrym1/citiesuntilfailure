@@ -1,0 +1,97 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const fs = require('fs');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Load cities data from gazetteer file
+let citiesData = [];
+
+function loadCitiesFromGazetteer() {
+  try {
+    const filePath = path.join(__dirname, 'data', 'Gaz_places_national.txt');
+    const content = fs.readFileSync(filePath, 'utf-8');
+    const lines = content.split('\n');
+    
+    const cities = [];
+    const seen = new Set();
+    
+    // Skip header line
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      
+      const parts = line.split('\t');
+      if (parts.length < 7) continue;
+      
+      const state = parts[0].trim();
+      const name = parts[3].trim();
+      const lsad = parts[4].trim();
+      const pop10 = parseInt(parts[6]) || 0;
+      
+      // Include cities, towns, and CDPs with population
+      if (['25', '43', '57'].includes(lsad) && pop10 > 0) {
+        const cleanName = name.replace(/\s+(city|town|CDP|borough|village)$/i, '').trim();
+        const key = `${cleanName}|${state}`;
+        
+        if (!seen.has(key)) {
+          seen.add(key);
+          cities.push({
+            name: cleanName,
+            state: state,
+            population: pop10
+          });
+        }
+      }
+    }
+    
+    console.log(`Loaded ${cities.length} cities from gazetteer file`);
+    return cities;
+  } catch (error) {
+    console.error('Error loading gazetteer file:', error);
+    return [];
+  }
+}
+
+citiesData = loadCitiesFromGazetteer();
+
+// Endpoints
+app.get('/api/cities', (req, res) => {
+  res.json(citiesData);
+});
+
+// Search for a city
+app.get('/api/cities/search/:query', (req, res) => {
+  const query = req.params.query.toLowerCase();
+  const results = citiesData.filter(city => 
+    city.name.toLowerCase().includes(query) || 
+    city.state.toLowerCase().includes(query)
+  );
+  res.json(results);
+});
+
+// Validate a city exists
+app.post('/api/validate-city', (req, res) => {
+  const { name, state } = req.body;
+  const city = citiesData.find(c => 
+    c.name.toLowerCase() === name.toLowerCase() && 
+    c.state.toUpperCase() === state.toUpperCase()
+  );
+  
+  if (city) {
+    res.json({ valid: true, city });
+  } else {
+    res.json({ valid: false });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});

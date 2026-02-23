@@ -1,0 +1,371 @@
+// State codes reference
+const STATE_CODES = {
+    'AL': 'Alabama', 'AK': 'Alaska', 'AZ': 'Arizona', 'AR': 'Arkansas',
+    'CA': 'California', 'CO': 'Colorado', 'CT': 'Connecticut', 'DE': 'Delaware',
+    'FL': 'Florida', 'GA': 'Georgia', 'HI': 'Hawaii', 'ID': 'Idaho',
+    'IL': 'Illinois', 'IN': 'Indiana', 'IA': 'Iowa', 'KS': 'Kansas',
+    'KY': 'Kentucky', 'LA': 'Louisiana', 'ME': 'Maine', 'MD': 'Maryland',
+    'MA': 'Massachusetts', 'MI': 'Michigan', 'MN': 'Minnesota', 'MS': 'Mississippi',
+    'MO': 'Missouri', 'MT': 'Montana', 'NE': 'Nebraska', 'NV': 'Nevada',
+    'NH': 'New Hampshire', 'NJ': 'New Jersey', 'NM': 'New Mexico', 'NY': 'New York',
+    'NC': 'North Carolina', 'ND': 'North Dakota', 'OH': 'Ohio', 'OK': 'Oklahoma',
+    'OR': 'Oregon', 'PA': 'Pennsylvania', 'RI': 'Rhode Island', 'SC': 'South Carolina',
+    'SD': 'South Dakota', 'TN': 'Tennessee', 'TX': 'Texas', 'UT': 'Utah',
+    'VT': 'Vermont', 'VA': 'Virginia', 'WA': 'Washington', 'WV': 'West Virginia',
+    'WI': 'Wisconsin', 'WY': 'Wyoming', 'DC': 'District of Columbia'
+};
+
+let gameState = {
+    isRunning: false,
+    timeRemaining: 60,
+    initialTime: 60,
+    difficulty: 'medium',
+    bonusSeconds: 8,
+    citiesNamed: [],
+    allCities: [],
+    timerInterval: null
+};
+
+// Initialize the game
+document.addEventListener('DOMContentLoaded', async () => {
+    initializeStateReference();
+    loadCitiesData();
+    setupEventListeners();
+});
+
+// Load all available cities from the server
+async function loadCitiesData() {
+    try {
+        const response = await fetch('/api/cities');
+        gameState.allCities = await response.json();
+    } catch (error) {
+        console.error('Error loading cities:', error);
+    }
+}
+
+// Initialize the state reference grid
+function initializeStateReference() {
+    const stateGrid = document.getElementById('stateGrid');
+    stateGrid.innerHTML = '';
+    
+    Object.entries(STATE_CODES).forEach(([code, name]) => {
+        const stateCodeDiv = document.createElement('div');
+        stateCodeDiv.className = 'state-code';
+        stateCodeDiv.title = name;
+        stateCodeDiv.textContent = code;
+        stateGrid.appendChild(stateCodeDiv);
+    });
+}
+
+// Setup event listeners
+function setupEventListeners() {
+    const submitBtn = document.getElementById('submitBtn');
+    const cityInput = document.getElementById('cityInput');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const copyResultsBtn = document.getElementById('copyResultsBtn');
+    const howToPlayBtn = document.getElementById('howToPlayBtn');
+    const stateRefBtn = document.getElementById('stateRefBtn');
+    const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+
+    // Difficulty selection
+    difficultyBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            if (!gameState.isRunning) {
+                difficultyBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                gameState.difficulty = e.target.dataset.difficulty;
+                gameState.bonusSeconds = parseInt(e.target.dataset.bonus);
+            }
+        });
+    });
+
+    // Control buttons for dropdowns
+    howToPlayBtn.addEventListener('click', toggleHowToPlay);
+    stateRefBtn.addEventListener('click', toggleStateReference);
+
+    // Submit on button click
+    submitBtn.addEventListener('click', () => {
+        if (!gameState.isRunning) startGame();
+        handleCitySubmit();
+    });
+
+    // Submit on Enter key
+    cityInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            if (!gameState.isRunning) startGame();
+            handleCitySubmit();
+        }
+    });
+
+    playAgainBtn.addEventListener('click', resetGame);
+    copyResultsBtn.addEventListener('click', copyResults);
+}
+
+// Toggle How to Play dropdown
+function toggleHowToPlay() {
+    const dropdown = document.getElementById('howToPlayDropdown');
+    const stateRefDropdown = document.getElementById('stateRefDropdown');
+    dropdown.classList.toggle('hidden');
+    if (!stateRefDropdown.classList.contains('hidden')) {
+        stateRefDropdown.classList.add('hidden');
+    }
+}
+
+// Toggle State Reference dropdown
+function toggleStateReference() {
+    const dropdown = document.getElementById('stateRefDropdown');
+    const howToPlayDropdown = document.getElementById('howToPlayDropdown');
+    dropdown.classList.toggle('hidden');
+    if (!howToPlayDropdown.classList.contains('hidden')) {
+        howToPlayDropdown.classList.add('hidden');
+    }
+}
+
+// Close dropdowns when clicking elsewhere
+document.addEventListener('click', (e) => {
+    const howToPlayBtn = document.getElementById('howToPlayBtn');
+    const stateRefBtn = document.getElementById('stateRefBtn');
+    const howToPlayDropdown = document.getElementById('howToPlayDropdown');
+    const stateRefDropdown = document.getElementById('stateRefDropdown');
+
+    if (!e.target.closest('.how-to-play') && !e.target.closest('.state-reference-dropdown') && 
+        !howToPlayBtn.contains(e.target) && !stateRefBtn.contains(e.target)) {
+        howToPlayDropdown.classList.add('hidden');
+        stateRefDropdown.classList.add('hidden');
+    }
+});
+
+// Start the game
+function startGame() {
+    gameState.isRunning = true;
+    gameState.timeRemaining = gameState.initialTime;
+    document.getElementById('submitBtn').disabled = false;
+    document.getElementById('cityInput').focus();
+    
+    // Disable difficulty selection during game
+    document.querySelectorAll('.difficulty-btn').forEach(btn => {
+        btn.disabled = true;
+    });
+
+    gameState.timerInterval = setInterval(updateTimer, 1000);
+}
+
+// Update timer
+function updateTimer() {
+    gameState.timeRemaining--;
+    document.getElementById('timer').textContent = gameState.timeRemaining;
+
+    if (gameState.timeRemaining <= 0) {
+        endGame();
+    }
+}
+
+// Handle city submission
+async function handleCitySubmit() {
+    const input = document.getElementById('cityInput').value.trim();
+    const errorMessage = document.querySelector('.error-message');
+
+    if (!input) {
+        showError('Please enter a place name');
+        return;
+    }
+
+    const parts = input.split(',').map(part => part.trim());
+    if (parts.length !== 2) {
+        showError('Format: Place Name, State Code (e.g., Austin, TX)');
+        return;
+    }
+
+    const cityName = parts[0];
+    const stateCode = parts[1].toUpperCase();
+
+    // Validate state code
+    if (!STATE_CODES[stateCode]) {
+        showError('Invalid state code');
+        return;
+    }
+
+    // Check if already named
+    if (gameState.citiesNamed.some(c => c.name === cityName && c.state === stateCode)) {
+        showError('You already named this place!');
+        return;
+    }
+
+    // Validate city exists
+    const city = gameState.allCities.find(c => 
+        c.name.toLowerCase() === cityName.toLowerCase() && 
+        c.state === stateCode
+    );
+
+    if (!city) {
+        showError('Place not found in database');
+        return;
+    }
+
+    // Add city to the list
+    gameState.citiesNamed.unshift(city); // Add to beginning for most recent at top
+    displayCitiesList();
+    document.getElementById('cityInput').value = '';
+
+    // Add bonus seconds based on difficulty
+    gameState.timeRemaining += gameState.bonusSeconds;
+    document.getElementById('timer').textContent = gameState.timeRemaining;
+
+    // Update count
+    document.getElementById('citiesCount').textContent = gameState.citiesNamed.length;
+
+    clearError();
+}
+
+// Display the cities list (simple format, most recent at top)
+function displayCitiesList() {
+    const list = document.getElementById('citiesList');
+    list.innerHTML = '';
+
+    gameState.citiesNamed.forEach(city => {
+        const li = document.createElement('li');
+        li.className = 'city-item';
+        li.innerHTML = `
+            <span class="city-name">${city.name}, ${city.state}</span>
+            <span class="city-population">${formatPopulation(city.population)}</span>
+        `;
+        list.appendChild(li);
+    });
+}
+
+// Format population with commas
+function formatPopulation(population) {
+    return population.toLocaleString();
+}
+
+// Show error message
+function showError(message) {
+    let errorMessage = document.querySelector('.error-message');
+    if (!errorMessage) {
+        errorMessage = document.createElement('p');
+        errorMessage.className = 'error-message';
+        document.querySelector('.input-section').appendChild(errorMessage);
+    }
+    errorMessage.textContent = message;
+    errorMessage.classList.add('show');
+}
+
+// Clear error message
+function clearError() {
+    const errorMessage = document.querySelector('.error-message');
+    if (errorMessage) {
+        errorMessage.classList.remove('show');
+    }
+}
+
+// End the game
+function endGame() {
+    clearInterval(gameState.timerInterval);
+    gameState.isRunning = false;
+    document.getElementById('submitBtn').disabled = true;
+    document.getElementById('cityInput').disabled = true;
+
+    displayResults();
+}
+
+// Display results
+function displayResults() {
+    document.getElementById('gameSection').style.display = 'none';
+    document.getElementById('resultsSection').classList.remove('hidden');
+
+    // Display total cities
+    document.getElementById('totalCities').textContent = gameState.citiesNamed.length;
+    
+    // Display difficulty
+    const difficultyText = gameState.difficulty.charAt(0).toUpperCase() + gameState.difficulty.slice(1);
+    document.getElementById('resultsDifficulty').textContent = difficultyText;
+
+    // Display state breakdown
+    const stateBreakdown = countByState();
+    const breakdownContainer = document.getElementById('stateBreakdown');
+    breakdownContainer.innerHTML = '';
+
+    Object.entries(stateBreakdown)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([state, count]) => {
+            const div = document.createElement('div');
+            div.className = 'state-count';
+            div.innerHTML = `
+                <div class="state">${state}</div>
+                <div class="count">${count}</div>
+            `;
+            breakdownContainer.appendChild(div);
+        });
+}
+
+// Count cities by state
+function countByState() {
+    const counts = {};
+    gameState.citiesNamed.forEach(city => {
+        counts[city.state] = (counts[city.state] || 0) + 1;
+    });
+    return counts;
+}
+
+// Copy results to clipboard
+function copyResults() {
+    const stateBreakdown = countByState();
+    const baseUrl = window.location.href.split('?')[0];
+    const difficultyText = gameState.difficulty.charAt(0).toUpperCase() + gameState.difficulty.slice(1);
+
+    let results = `🏙️ Name Places Until Failure\n`;
+    results += `${baseUrl}\n\n`;
+    results += `Difficulty: ${difficultyText}\n`;
+    results += `I named ${gameState.citiesNamed.length} places!\n\n`;
+    results += `State Breakdown:\n`;
+
+    Object.entries(stateBreakdown)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([state, count]) => {
+            results += `${state} - ${count}\n`;
+        });
+
+    navigator.clipboard.writeText(results).then(() => {
+        const copyBtn = document.getElementById('copyResultsBtn');
+        const originalText = copyBtn.textContent;
+        copyBtn.textContent = '✓ Copied!';
+        setTimeout(() => {
+            copyBtn.textContent = originalText;
+        }, 2000);
+    });
+}
+
+// Reset game
+function resetGame() {
+    gameState = {
+        isRunning: false,
+        timeRemaining: 60,
+        initialTime: 60,
+        difficulty: 'medium',
+        bonusSeconds: 8,
+        citiesNamed: [],
+        allCities: gameState.allCities,
+        timerInterval: null
+    };
+
+    document.getElementById('gameSection').style.display = 'block';
+    document.getElementById('resultsSection').classList.add('hidden');
+    document.getElementById('timer').textContent = '60';
+    document.getElementById('citiesList').innerHTML = '';
+    document.getElementById('citiesCount').textContent = '0';
+    document.getElementById('cityInput').value = '';
+    document.getElementById('cityInput').disabled = false;
+    document.getElementById('submitBtn').disabled = false;
+    
+    // Re-enable difficulty buttons and reset to Medium
+    const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+    difficultyBtns.forEach(btn => {
+        btn.disabled = false;
+        btn.classList.remove('active');
+        if (btn.dataset.difficulty === 'medium') {
+            btn.classList.add('active');
+        }
+    });
+    
+    document.getElementById('cityInput').focus();
+}

@@ -1,0 +1,27 @@
+# Client Docker Compose
+# Use this on a remote/client host where you have the image already loaded (or pulled).
+# Usage:
+# 1. Transfer image: docker load -i cities-until-failure.tar  (or docker pull your-username/cities-until-failure)
+# 2. Place this file and the `data/` folder on the host
+# 3. Run: docker-compose -f docker-compose.client.yml up -d
+
+version: '3.8'
+
+services:
+  app:
+    image: cities-until-failure:latest
+    container_name: places-until-failure
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

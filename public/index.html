@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Name Places Until Failure</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Top Controls -->
+        <div class="top-controls">
+            <button class="control-btn" id="howToPlayBtn" title="How to Play">
+                <span class="control-icon">?</span>
+            </button>
+            <button class="control-btn" id="stateRefBtn" title="State Codes">
+                <span class="control-icon">📍</span>
+            </button>
+        </div>
+
+        <!-- How to Play Dropdown -->
+        <div class="dropdown how-to-play hidden" id="howToPlayDropdown">
+            <h3>How to Play</h3>
+            <ol>
+                <li>Enter a US city or place name with its state code (e.g., "Austin, TX")</li>
+                <li>You start with 60 seconds on the timer</li>
+                <li>Each valid place you name adds 7 seconds</li>
+                <li>You can't name the same place twice</li>
+                <li>When time runs out, see your final score and state breakdown</li>
+            </ol>
+        </div>
+
+        <!-- State Reference Dropdown -->
+        <div class="dropdown state-reference-dropdown hidden" id="stateRefDropdown">
+            <h3>State Codes</h3>
+            <div class="state-grid" id="stateGrid"></div>
+        </div>
+
+        <header>
+            <h1>🏙️ Name Places Until Failure</h1>
+            <p class="subtitle">Name as many US places as you can before time runs out!</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Game Section -->
+            <div id="gameSection" class="game-section">
+                <div class="difficulty-selector">
+                    <label>Difficulty:</label>
+                    <div class="difficulty-buttons">
+                        <button class="difficulty-btn active" data-difficulty="easy" data-bonus="12">Easy (12s)</button>
+                        <button class="difficulty-btn" data-difficulty="medium" data-bonus="8">Medium (8s)</button>
+                        <button class="difficulty-btn" data-difficulty="hard" data-bonus="4">Hard (4s)</button>
+                    </div>
+                </div>
+
+                <div class="timer-box">
+                    <div class="timer" id="timer">60</div>
+                    <p>seconds</p>
+                </div>
+
+                <div class="input-section">
+                    <div class="input-group">
+                        <input 
+                            type="text" 
+                            id="cityInput" 
+                            placeholder="e.g., Baltimore, MD"
+                            autocomplete="off"
+                        >
+                        <button id="submitBtn" class="submit-btn">Submit</button>
+                    </div>
+                    <p class="hint">Format: Place Name, State Code (e.g., Austin, TX)</p>
+                </div>
+
+                <div class="cities-list">
+                    <h3>Places Named (<span id="citiesCount">0</span>):</h3>
+                    <ul id="citiesList"></ul>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="results-section hidden">
+                <div class="results-content">
+                    <h2>Game Over!</h2>
+                    <div class="final-stats">
+                        <div class="stat">
+                            <span class="label">Total Places Named:</span>
+                            <span class="value" id="totalCities">0</span>
+                        </div>
+                        <div class="stat">
+                            <span class="label">Difficulty:</span>
+                            <span class="value" id="resultsDifficulty">-</span>
+                        </div>
+                    </div>
+
+                    <div class="results-breakdown">
+                        <h3>Places by State:</h3>
+                        <div id="stateBreakdown"></div>
+                    </div>
+
+                    <div class="actions">
+                        <button id="copyResultsBtn" class="copy-btn">📋 Copy Results</button>
+                        <button id="playAgainBtn" class="play-again-btn">Play Again</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Inspired by <a href="https://cityquiz.io/" target="_blank">cityquiz.io</a> & <a href="https://rose.systems/animalist/" target="_blank">rose.systems/animalist</a></p>
+    </footer>
+
+    <script src="game.js"></script>
+</body>
+</html>
