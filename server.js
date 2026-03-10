@@ -123,7 +123,7 @@ app.post('/api/log-play', (req, res) => {
     const ip = req.ip || req.headers['x-forwarded-for'] || '';
 
     // Validate payload
-    if (!payload.difficulty || !['easy', 'medium', 'hard'].includes(payload.difficulty)) {
+    if (!payload.difficulty || !['easy', 'medium', 'hard', 'fixed5', 'fixed10'].includes(payload.difficulty)) {
       return res.status(400).json({ ok: false, error: 'invalid_difficulty' });
     }
     if (typeof payload.totalGuesses !== 'number' || payload.totalGuesses < 0 || payload.totalGuesses > 1000) {

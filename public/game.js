@@ -85,7 +85,14 @@ function setupEventListeners() {
                 difficultyBtns.forEach(b => b.classList.remove('active'));
                 e.target.classList.add('active');
                 gameState.difficulty = e.target.dataset.difficulty;
-                gameState.bonusSeconds = parseInt(e.target.dataset.bonus);
+                const bonus = parseInt(e.target.dataset.bonus);
+                if (gameState.difficulty.startsWith('fixed')) {
+                    gameState.initialTime = bonus;
+                    gameState.bonusSeconds = bonus;
+                } else {
+                    gameState.initialTime = 60;
+                    gameState.bonusSeconds = bonus;
+                }
             }
         });
     });
@@ -240,7 +247,11 @@ async function handleCitySubmit() {
     document.getElementById('cityInput').value = '';
 
     // Add bonus seconds based on difficulty
-    gameState.timeRemaining += gameState.bonusSeconds;
+    if (gameState.difficulty.startsWith('fixed')) {
+        gameState.timeRemaining = gameState.bonusSeconds;
+    } else {
+        gameState.timeRemaining += gameState.bonusSeconds;
+    }
     document.getElementById('timer').textContent = gameState.timeRemaining;
 
     // Update count

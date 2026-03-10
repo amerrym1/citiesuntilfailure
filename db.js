@@ -86,7 +86,7 @@ function insertPlay(payload, ip, userAgent) {
 // Get top places by frequency
 function getTopPlaces(limit = 100) {
   const stmt = db.prepare(`
-    SELECT name, state, COUNT(*) as count, SUM(population) as total_population
+    SELECT name, state, COUNT(*) as count, population
     FROM guesses
     GROUP BY name, state
     ORDER BY count DESC

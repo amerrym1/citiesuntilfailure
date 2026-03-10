@@ -6,21 +6,18 @@
     <title>Name Places Until Failure</title>
     <meta name="description" content="Name as many US places as you can before time runs out! Play the places guessing game.">
     
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    
     <!-- Open Graph tags for Discord, Facebook, etc. -->
     <meta property="og:title" content="🏙️ Name Places Until Failure">
     <meta property="og:description" content="Can you name US places under time pressure? Start with 60 seconds and gain bonus time for each place you name!">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="/og-image-static.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
     <meta property="og:site_name" content="Name Places Until Failure">
     
     <!-- Twitter Card tags -->
-    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="🏙️ Name Places Until Failure">
     <meta name="twitter:description" content="Can you name US places under time pressure? Start with 60 seconds and gain bonus time for each place you name!">
-    <meta name="twitter:image" content="/og-image-static.png">
     
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -43,11 +40,11 @@
         <div class="dropdown how-to-play hidden" id="howToPlayDropdown">
             <h3>How to Play</h3>
             <ol>
-                <li>Enter a US city or place name with its state code (e.g., "Austin, TX")</li>
-                <li>You start with 60 seconds on the timer</li>
-                <li>Each valid place you name adds to the timer depending on the difficulty</li>
-                <li>You can't name the same place twice</li>
-                <li>When time runs out, see your final score and state breakdown</li>
+                <li>Enter a US city, town, or place name followed by its two-letter state code (e.g., "Seattle, WA")</li>
+                <li>You begin with time on the clock based on difficulty (60s for standard modes, 5s/10s for fixed)</li>
+                <li>Each correct place either adds bonus time (standard) or resets the timer (fixed modes)</li>
+                <li>No repeats allowed - each place can only be named once</li>
+                <li>When time expires, check your score and state-by-state breakdown</li>
             </ol>
         </div>
 
@@ -59,7 +56,7 @@
 
         <header>
             <h1>🏙️ Name Places Until Failure</h1>
-            <p class="subtitle">Name as many US places as you can before time runs out!</p>
+            <p class="subtitle">How many US cities and towns can you name before the clock hits zero? Test your geographic knowledge!</p>
         </header>
 
         <div class="main-content">
@@ -71,6 +68,8 @@
                         <button class="difficulty-btn" data-difficulty="easy" data-bonus="12">Easy (12s)</button>
                         <button class="difficulty-btn active" data-difficulty="medium" data-bonus="8">Medium (8s)</button>
                         <button class="difficulty-btn" data-difficulty="hard" data-bonus="4">Hard (4s)</button>
+                        <button class="difficulty-btn" data-difficulty="fixed5" data-bonus="5">Fixed 5s</button>
+                        <button class="difficulty-btn" data-difficulty="fixed10" data-bonus="10">Fixed 10s</button>
                     </div>
                 </div>
 
@@ -141,6 +140,7 @@
     <footer class="footer">
         <p>Inspired by <a href="https://cityquiz.io/" target="_blank">cityquiz.io</a> & <a href="https://rose.systems/animalist/" target="_blank">rose.systems/animalist</a></p>
         <p>Full disclosure: shamefully vibecoded.</p>
+        <p>For inquiries: <a href="mailto:places@blahaj.uno">places@blahaj.uno</a></p>
     </footer>
 
     <script src="game.js"></script>
