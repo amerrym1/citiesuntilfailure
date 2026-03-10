@@ -336,6 +336,12 @@
     </div>
 
     <script>
+        // HTML escape function
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
         async function loadSummary() {
             try {
                 const res = await fetch('/api/analytics/summary');
@@ -353,7 +359,7 @@
                         const diffClass = `difficulty-${d.difficulty.toLowerCase()}`;
                         return `
                             <div class="chart-item">
-                                <div class="chart-label">${d.difficulty}</div>
+                                <div class="chart-label">${escapeHtml(d.difficulty)}</div>
                                 <div class="chart-bar" style="width: ${barWidth}%; min-width: 50px;">
                                     ${d.count}
                                 </div>
@@ -394,8 +400,8 @@
                         <tbody>
                             ${data.topPlaces.map(p => `
                                 <tr>
-                                    <td>${p.name}</td>
-                                    <td>${p.state}</td>
+                                    <td>${escapeHtml(p.name)}</td>
+                                    <td>${escapeHtml(p.state)}</td>
                                     <td><strong>${p.count}</strong></td>
                                     <td>${(p.total_population || 0).toLocaleString()}</td>
                                 </tr>
@@ -430,7 +436,7 @@
                             const barWidth = (s.count / maxCount) * 100;
                             return `
                                 <div class="chart-item">
-                                    <div class="chart-label">${s.state}</div>
+                                    <div class="chart-label">${escapeHtml(s.state)}</div>
                                     <div class="chart-bar" style="width: ${barWidth}%; min-width: 60px;">
                                         ${s.count}
                                     </div>
@@ -474,7 +480,7 @@
                             ${data.plays.map(p => `
                                 <tr>
                                     <td>${new Date(p.ts).toLocaleString()}</td>
-                                    <td><span class="difficulty-badge difficulty-${p.difficulty.toLowerCase()}">${p.difficulty}</span></td>
+                                    <td><span class="difficulty-badge difficulty-${escapeHtml(p.difficulty.toLowerCase())}">${escapeHtml(p.difficulty)}</span></td>
                                     <td>${p.total_guesses}</td>
                                     <td>${p.duration_seconds || '-'}</td>
                                     <td>${(p.total_population || 0).toLocaleString()}</td>

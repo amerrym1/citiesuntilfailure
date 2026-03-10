@@ -1,4 +1,9 @@
-// State codes reference
+// HTML escape function
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
 const STATE_CODES = {
     'AL': 'Alabama', 'AK': 'Alaska', 'AZ': 'Arizona', 'AR': 'Arkansas',
     'CA': 'California', 'CO': 'Colorado', 'CT': 'Connecticut', 'DE': 'Delaware',
@@ -253,7 +258,7 @@ function displayCitiesList() {
         const li = document.createElement('li');
         li.className = 'city-item';
         li.innerHTML = `
-            <span class="city-name">${city.name}, ${city.state}</span>
+            <span class="city-name">${escapeHtml(city.name)}, ${escapeHtml(city.state)}</span>
             <span class="city-population">${formatPopulation(city.population)}</span>
         `;
         list.appendChild(li);
@@ -324,7 +329,7 @@ function displayResults() {
             const div = document.createElement('div');
             div.className = 'state-count';
             div.innerHTML = `
-                <div class="state">${state}</div>
+                <div class="state">${escapeHtml(state)}</div>
                 <div class="count">${count}</div>
             `;
             breakdownContainer.appendChild(div);

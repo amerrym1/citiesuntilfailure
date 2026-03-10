@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const rateLimit = require('express-rate-limit');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -13,6 +14,23 @@ const { insertPlay, getTopPlaces, getTopStates, getRecentPlays, getPlayDetail, g
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Security headers
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self';");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  next();
+});
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP, please try again later.'
+});
+app.use('/api/', limiter);
 
 // Load cities data from gazetteer file
 let citiesData = [];
@@ -104,7 +122,49 @@ app.post('/api/log-play', (req, res) => {
     const userAgent = req.get('User-Agent') || '';
     const ip = req.ip || req.headers['x-forwarded-for'] || '';
 
-    insertPlay(payload, ip, userAgent);
+    // Validate payload
+    if (!payload.difficulty || !['easy', 'medium', 'hard'].includes(payload.difficulty)) {
+      return res.status(400).json({ ok: false, error: 'invalid_difficulty' });
+    }
+    if (typeof payload.totalGuesses !== 'number' || payload.totalGuesses < 0 || payload.totalGuesses > 1000) {
+      return res.status(400).json({ ok: false, error: 'invalid_total_guesses' });
+    }
+    if (typeof payload.totalPopulation !== 'number' || payload.totalPopulation < 0) {
+      return res.status(400).json({ ok: false, error: 'invalid_total_population' });
+    }
+    if (!Array.isArray(payload.guesses) || payload.guesses.length !== payload.totalGuesses) {
+      return res.status(400).json({ ok: false, error: 'invalid_guesses_array' });
+    }
+
+    // Validate and sanitize each guess
+    const sanitizedGuesses = [];
+    for (const guess of payload.guesses) {
+      if (!guess.name || !guess.state || typeof guess.population !== 'number') {
+        return res.status(400).json({ ok: false, error: 'invalid_guess_format' });
+      }
+      const name = guess.name.trim();
+      const state = guess.state.trim().toUpperCase();
+      if (name.length === 0 || name.length > 100 || state.length !== 2) {
+        return res.status(400).json({ ok: false, error: 'invalid_guess_data' });
+      }
+      // Check if the city exists in our database
+      const cityExists = citiesData.some(c => 
+        c.name.toLowerCase() === name.toLowerCase() && 
+        c.state === state
+      );
+      if (!cityExists) {
+        return res.status(400).json({ ok: false, error: 'invalid_city' });
+      }
+      sanitizedGuesses.push({ name, state, population: guess.population });
+    }
+
+    // Use sanitized data
+    const sanitizedPayload = {
+      ...payload,
+      guesses: sanitizedGuesses
+    };
+
+    insertPlay(sanitizedPayload, ip, userAgent);
     res.json({ ok: true });
   } catch (err) {
     console.error('Error in /api/log-play:', err);
